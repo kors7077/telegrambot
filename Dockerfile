@@ -1,8 +1,13 @@
-FROM python:3.12-slim
+FROM python:3.11-slim
 
-WORKDIR /src
-COPY ["./", "./"]
+WORKDIR /app
 
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-CMD ["python","bot.py"]
+# Добавляем драйвер PostgreSQL
+RUN pip install psycopg2-binary
+
+COPY . .
+
+CMD ["python", "bot.py"]

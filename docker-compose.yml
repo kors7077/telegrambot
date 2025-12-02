@@ -1,8 +1,33 @@
+version: '3.8'
+
 services:
-  botservice:
-    stop_grace_period: 30s
-    stop_signal: SIGTERM
-    container_name: bot-api
-    build:
-      context: .
-      dockerfile: ./Dockerfile
+  postgres:
+    image: postgres:15-alpine
+    container_name: reminder-postgres
+    environment:
+      POSTGRES_DB: reminder_bot
+      POSTGRES_USER: bot_user
+      POSTGRES_PASSWORD: bot_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bot_user -d reminder_bot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  bot:
+    build: .
+    container_name: telegram-reminder-bot
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bot_user:bot_password@postgres:5432/reminder_bot
+      BOT_TOKEN: ${BOT_TOKEN}
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

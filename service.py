@@ -1,30 +1,28 @@
 from datetime import datetime, timedelta
-from typing import List, Tuple
-from repository import ReminderRepository
+from typing import List, Tuple, Dict, Any
+from database import db
 from constants import *
 
 class ReminderService:
-    def __init__(self, repository: ReminderRepository):
-        self.repository = repository
-    
-    def handle_start(self, user_id: int):
-        self.repository.add_history(user_id, "start")
+    async def handle_start(self, user_id: int):
+        await db.add_history(user_id, "start")
         return WELCOME_TEXT, get_main_keyboard()
     
-    def handle_help(self, user_id: int):
-        self.repository.add_history(user_id, "help")
+    async def handle_help(self, user_id: int):
+        await db.add_history(user_id, "help")
         return HELP_TEXT, None
     
-    def handle_bot_command(self, user_id: int, command_text: str) -> Tuple[str, str, datetime]:
+    async def handle_bot_command(self, user_id: int, command_text: str) -> Tuple[str, str, datetime]:
         task = command_text.replace('/bot', '').strip()
         if not task:
             raise ValueError("empty_task")
         
-        self.repository.add_history(user_id, "bot", task)
+        await db.add_history(user_id, "bot", task)
         remind_time = datetime.now() + timedelta(minutes=10)
-        reminder_id = self.repository.add_reminder(user_id, task, remind_time)
+        reminder_id = await db.add_reminder(user_id, task, remind_time)
         
         return task, remind_time.strftime('%H:%M'), remind_time
+    
     
     def handle_add_command(self, user_id: int):
         self.repository.add_history(user_id, "add")
